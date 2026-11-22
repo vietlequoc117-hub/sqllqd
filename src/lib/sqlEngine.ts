@@ -65,6 +65,23 @@ export function getCurrentDb() {
   return currentDb;
 }
 
+/**
+ * Safely evaluates a read-only SELECT subquery to count how many rows it returns.
+ * Used by the SQL diagnostic engine to catch Trap #6 (= with multi-row subquery).
+ */
+export function evaluateSubqueryRowCount(subquerySql: string): number | null {
+  if (!currentDb) return null;
+  const trimmed = subquerySql.trim().replace(/;+\s*$/, '');
+  if (!/^SELECT\b/i.test(trimmed)) return null;
+  try {
+    const res = currentDb.exec(trimmed);
+    if (!res || res.length === 0) return 0;
+    return res[0].values ? res[0].values.length : 0;
+  } catch {
+    return null;
+  }
+}
+
 export function executeQuery(sqlString: string): QueryResult {
   const trimmed = sqlString.trim();
   const timestamp = new Date().toLocaleTimeString('vi-VN');

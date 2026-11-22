@@ -66,6 +66,17 @@ export interface DatabaseConfig {
   sampleQueries: SampleQuery[];
 }
 
+export interface SqlDiagnostic {
+  id: string;
+  trapNumber?: 1 | 2 | 3 | 4 | 5 | 6;
+  severity: 'error' | 'warning' | 'tip';
+  title: string;
+  wrongPattern: string;
+  explanation: string;
+  correctPattern: string;
+  suggestedSql?: string;
+}
+
 export interface QueryResult {
   columns: string[];
   values: (string | number | boolean | null)[][];
@@ -74,6 +85,7 @@ export interface QueryResult {
   queryType: 'SELECT' | 'DML' | 'DDL';
   rawQuery: string;
   error?: string;
+  diagnostics?: SqlDiagnostic[];
   timestamp: string;
 }
 

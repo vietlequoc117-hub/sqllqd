@@ -6,18 +6,21 @@ import {
   executeQuery,
   getAllTablesData,
   getSqlInstance,
+  evaluateSubqueryRowCount,
 } from './lib/sqlEngine';
 import {
   generateTextToSql,
   explainSql,
   fixSqlError,
 } from './lib/gemini';
+import { analyzeSqlDiagnostics } from './lib/sqlDiagnostics';
 import { highlightSqlToHtml } from './lib/sqlHighlighter';
 import { Header } from './components/Header';
 import { DataViewer } from './components/DataViewer';
 import { ErdViewer } from './components/ErdViewer';
 import { ExerciseViewer } from './components/ExerciseViewer';
 import { QuizViewer } from './components/QuizViewer';
+import { SqlTrapsGuide } from './components/SqlTrapsGuide';
 import { SqlEditor } from './components/SqlEditor';
 import { QueryResultView } from './components/QueryResult';
 import { GeminiPanel } from './components/GeminiPanel';
@@ -28,7 +31,7 @@ export default function App() {
   const [currentDbId, setCurrentDbId] = useState<DatabaseId>('HOC_SINH');
   const [isEngineReady, setIsEngineReady] = useState<boolean>(false);
   const [isDbLoading, setIsDbLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'data' | 'erd' | 'quiz' | 'exercises'>('data');
+  const [activeTab, setActiveTab] = useState<'data' | 'erd' | 'quiz' | 'exercises' | 'traps'>('data');
   const [sqlInput, setSqlInput] = useState<string>('');
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
   const [tablesData, setTablesData] = useState<TableData[]>([]);
@@ -124,10 +127,21 @@ export default function App() {
     setIsExecuting(true);
     try {
       const res = executeQuery(sqlToRun);
-      setQueryResult(res);
+      const diagnostics = analyzeSqlDiagnostics(
+        sqlToRun,
+        res.error,
+        activeDbConfig,
+        evaluateSubqueryRowCount
+      );
+      setQueryResult({
+        ...res,
+        diagnostics,
+      });
 
       if (!res.error) {
-        if (res.queryType === 'SELECT') {
+        if (diagnostics.some((d) => d.severity === 'warning' || d.severity === 'error')) {
+          showNotification('Chú ý: Phát hiện bẫy logic SQL trong câu lệnh!');
+        } else if (res.queryType === 'SELECT') {
           showNotification('Thực thi lệnh SELECT thành công');
         } else {
           showNotification(`Thực thi lệnh ${res.queryType} thành công!`);
@@ -175,7 +189,7 @@ export default function App() {
     setIsGenerating(false);
   };
 
-  // Gemini: Explain SQL
+  // Trợ Lý AI: Explain SQL
   const handleExplainSql = async () => {
     if (!sqlInput.trim()) return;
     setIsAiModalOpen(true);
@@ -183,7 +197,7 @@ export default function App() {
     setAiOutput({
       type: 'explain',
       title: 'Đang giải thích câu lệnh SQL...',
-      rawText: 'Gemini đang phân tích chi tiết từng mệnh đề...',
+      rawText: 'Trợ Lý AI đang phân tích chi tiết từng mệnh đề và kiểm tra 6 bẫy SQL...',
     });
 
     const res = await explainSql(sqlInput, activeDbConfig);
@@ -199,19 +213,20 @@ export default function App() {
         type: 'explain',
         title: 'Phân tích & Giải thích câu lệnh SQL',
         rawText: res.text,
+        sqlOnly: res.sqlOnly,
       });
     }
     setIsExplaining(false);
   };
 
-  // Gemini: Fix SQL Error
+  // Trợ Lý AI: Fix SQL Error
   const handleFixSql = async (sql: string, errorMsg: string) => {
     setIsAiModalOpen(true);
     setIsFixing(true);
     setAiOutput({
       type: 'fix',
-      title: 'Trợ lý Gemini đang phân tích lỗi...',
-      rawText: 'Đang kiểm tra cú pháp và lược đồ quan hệ...',
+      title: 'Trợ Lý AI đang phân tích & sửa lỗi...',
+      rawText: 'Đang kiểm tra cú pháp, lược đồ quan hệ và 6 bẫy SQL phổ biến...',
     });
 
     const res = await fixSqlError(sql, errorMsg, activeDbConfig);
@@ -225,7 +240,7 @@ export default function App() {
     } else {
       setAiOutput({
         type: 'fix',
-        title: 'Chẩn đoán & Sửa lỗi câu lệnh SQL',
+        title: 'Chẩn đoán & Sửa lỗi chuẩn SQL',
         rawText: res.text,
         sqlOnly: res.sqlOnly,
       });
@@ -338,6 +353,18 @@ export default function App() {
                 <i className="fa-solid fa-graduation-cap text-indigo-500"></i>
                 <span>Tự luận ({EXERCISES_BY_DATABASE[currentDbId]?.length || 15} câu)</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('traps')}
+                className={`px-2.5 py-1 font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
+                  activeTab === 'traps'
+                    ? 'bg-white text-amber-800 shadow-xs'
+                    : 'text-amber-700 hover:text-amber-900'
+                }`}
+              >
+                <i className="fa-solid fa-shield-halved text-amber-500"></i>
+                <span>6 Bẫy SQL</span>
+              </button>
             </div>
           </div>
         </div>
@@ -345,7 +372,7 @@ export default function App() {
         {/* 2-Column Main Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
           
-          {/* Left Column: Schema, Data Viewer, ERD, Quiz, or Exercises */}
+          {/* Left Column: Schema, Data Viewer, ERD, Quiz, Exercises, or 6 SQL Traps */}
           <section className="lg:col-span-6 flex flex-col gap-4">
             {activeTab === 'data' ? (
               <DataViewer
@@ -372,6 +399,11 @@ export default function App() {
                   setSqlInput(prompt);
                   showNotification('Đã nạp đề bài vào khung soạn thảo!');
                 }}
+              />
+            ) : activeTab === 'traps' ? (
+              <SqlTrapsGuide
+                dbConfig={activeDbConfig}
+                onApplySql={handleApplySql}
               />
             ) : (
               <ExerciseViewer
@@ -423,6 +455,7 @@ export default function App() {
             <QueryResultView
               result={queryResult}
               onAskGeminiFix={handleFixSql}
+              onApplyFixSql={handleApplySql}
               isFixing={isFixing}
             />
           </section>

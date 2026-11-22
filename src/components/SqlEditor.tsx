@@ -178,7 +178,7 @@ export const SqlEditor: React.FC<SqlEditorProps> = ({
             onClick={onExplain}
             disabled={!sql.trim() || isExplaining}
             className="px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-md cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-            title="Hỏi Gemini giải thích chi tiết cấu trúc câu lệnh SQL này"
+            title="Hỏi Trợ Lý AI giải thích chi tiết cấu trúc câu lệnh SQL này và kiểm tra 6 bẫy SQL"
           >
             <i className={`fa-solid ${isExplaining ? 'fa-circle-notch fa-spin' : 'fa-lightbulb'} text-purple-600`}></i>
             <span>{isExplaining ? 'Đang phân tích...' : 'Giải thích câu này'}</span>
