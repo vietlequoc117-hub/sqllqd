@@ -53,12 +53,11 @@ async function startServer() {
       });
 
       // Priority list of compliant models from SKILL.md.
-      // gemini-flash-latest and gemini-2.5-flash have immediate availability when 3.8-flash experiences peak demand.
       const candidateModels = [
-        'gemini-flash-latest',
-        'gemini-2.5-flash',
+        'gemini-4-hydrogen',
         'gemini-3.1-flash-lite',
-        'gemini-3.8-flash',
+        'gemini-2.5-flash',
+        'gemini-flash-latest',
       ];
 
       let lastError: any = null;
@@ -81,25 +80,22 @@ async function startServer() {
 
           responseText = response.text || '';
           if (responseText) {
-            return res.json({ text: responseText });
+            return res.json({ text: responseText, model });
           }
         } catch (err: any) {
           lastError = err;
           const errStr = String(err?.message || err || '');
-          const isTransient =
-            err?.status === 503 ||
-            err?.code === 503 ||
-            err?.status === 'UNAVAILABLE' ||
-            errStr.includes('503') ||
-            errStr.includes('high demand') ||
-            errStr.includes('UNAVAILABLE') ||
-            errStr.includes('429');
+          const isAuthError =
+            err?.status === 401 ||
+            err?.status === 403 ||
+            errStr.includes('API_KEY_INVALID') ||
+            errStr.includes('PERMISSION_DENIED');
 
-          if (!isTransient) {
-            // Non-transient error like invalid key or invalid argument: stop immediately
+          if (isAuthError) {
+            // Invalid API key: stop immediately
             break;
           }
-          // On transient 503, immediately continue to next candidate model smoothly without noisy stderr
+          // Otherwise (404 model unavailable, 503 high demand, 429 quota, etc.), try the next candidate model
         }
       }
 

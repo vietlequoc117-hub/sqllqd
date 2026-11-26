@@ -99,25 +99,6 @@ export const SqlTrapsGuide: React.FC<SqlTrapsGuideProps> = ({
         </div>
       )}
 
-      {/* Trap Selector Strip */}
-      <div className="px-3 pt-3 pb-2 bg-white border-b border-slate-100 flex items-center gap-1.5 flex-wrap">
-        {traps.map((trap) => (
-          <button
-            key={trap.tt}
-            type="button"
-            onClick={() => setSelectedTrap(trap.tt)}
-            className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-all cursor-pointer flex items-center gap-1.5 ${
-              selectedTrap === trap.tt
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700'
-            }`}
-          >
-            <span className="font-mono">#{trap.tt}</span>
-            <span className="hidden sm:inline truncate max-w-[130px]">{trap.situation}</span>
-          </button>
-        ))}
-      </div>
-
       {/* Interactive Selected Trap Lab Card */}
       <div className="p-3.5 space-y-3">
         {/* Title & Task */}

@@ -28,19 +28,8 @@ export const GeminiPanel: React.FC<GeminiPanelProps> = ({
   onClose,
 }) => {
   const [naturalLanguageInput, setNaturalLanguageInput] = useState<string>('');
-  const [activeSuggestionTab, setActiveSuggestionTab] = useState<'traps' | 'syntax' | 'query'>('traps');
+  const [activeSuggestionTab, setActiveSuggestionTab] = useState<'syntax' | 'query'>('syntax');
   const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
-
-  // 6 classic HSG SQL traps quick questions
-  const sixTrapQuestions = [
-    'Tổng hợp 6 lỗi bẫy SQL phổ biến trong đề thi HSG?',
-    'Bẫy #1: Tại sao lọc theo COUNT, SUM, AVG phải dùng HAVING chứ không dùng WHERE?',
-    'Bẫy #2: Cách thống kê cả đối tượng có số lượng = 0 dùng LEFT JOIN và COUNT(cot_bang_phu)?',
-    'Bẫy #3: Tại sao kết hợp AND và OR trong WHERE bắt buộc phải có ngoặc đơn ()?',
-    'Bẫy #4: Cách đếm mã phân biệt không trùng bằng COUNT(DISTINCT ...)?',
-    'Bẫy #5: Tại sao WHERE NgayTra = NULL luôn rỗng? Cách dùng IS NULL / IS NOT NULL?',
-    'Bẫy #6: Xử lý Subquery trả về nhiều dòng bằng IN / NOT IN hoặc EXISTS thay vì dấu =?',
-  ];
 
   // Common high school SQL syntax & concept questions with clear examples
   const commonSyntaxQuestions = [
@@ -421,18 +410,6 @@ export const GeminiPanel: React.FC<GeminiPanelProps> = ({
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
-                onClick={() => setActiveSuggestionTab('traps')}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeSuggestionTab === 'traps'
-                    ? 'bg-white text-amber-800 shadow-2xs border border-amber-300'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <i className="fa-solid fa-shield-halved text-amber-500 text-[11px]"></i>
-                <span>⚠️ 6 Bẫy SQL HSG</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setActiveSuggestionTab('syntax')}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeSuggestionTab === 'syntax'
@@ -441,7 +418,7 @@ export const GeminiPanel: React.FC<GeminiPanelProps> = ({
                 }`}
               >
                 <i className="fa-solid fa-lightbulb text-amber-500 text-[11px]"></i>
-                <span>💡 Cú pháp & Ví dụ</span>
+                <span>💡 Hỏi Cú pháp & Ví dụ SQL</span>
                 <span className="text-[10px] px-1.5 py-0.2 bg-indigo-50 text-indigo-700 rounded-full font-bold">
                   {commonSyntaxQuestions.length}
                 </span>
@@ -456,7 +433,7 @@ export const GeminiPanel: React.FC<GeminiPanelProps> = ({
                 }`}
               >
                 <i className="fa-solid fa-database text-indigo-500 text-[11px]"></i>
-                <span>🔍 Truy vấn ({dbConfig.name})</span>
+                <span>🔍 Truy vấn CSDL này ({dbConfig.name})</span>
               </button>
             </div>
             <span className="text-[11px] text-slate-500 hidden sm:inline">
@@ -464,22 +441,8 @@ export const GeminiPanel: React.FC<GeminiPanelProps> = ({
             </span>
           </div>
 
-          {/* Tab 0: 6 Classic HSG SQL Traps */}
-          {activeSuggestionTab === 'traps' ? (
-            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-              {sixTrapQuestions.map((q, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleQuickPromptClick(q)}
-                  className="text-[11px] bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-amber-200/90 hover:border-amber-400 rounded-md px-2.5 py-1 transition-colors cursor-pointer text-left shadow-2xs flex items-center gap-1"
-                >
-                  <i className="fa-solid fa-triangle-exclamation text-amber-500 text-[10px]"></i>
-                  <span>"{q}"</span>
-                </button>
-              ))}
-            </div>
-          ) : activeSuggestionTab === 'syntax' ? (
+          {/* Tab 1: Common Syntax & Example Questions */}
+          {activeSuggestionTab === 'syntax' ? (
             <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
               {commonSyntaxQuestions.map((q, idx) => (
                 <button

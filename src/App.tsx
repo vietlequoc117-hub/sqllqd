@@ -6,14 +6,12 @@ import {
   executeQuery,
   getAllTablesData,
   getSqlInstance,
-  evaluateSubqueryRowCount,
 } from './lib/sqlEngine';
 import {
   generateTextToSql,
   explainSql,
   fixSqlError,
 } from './lib/gemini';
-import { analyzeSqlDiagnostics } from './lib/sqlDiagnostics';
 import { highlightSqlToHtml } from './lib/sqlHighlighter';
 import { Header } from './components/Header';
 import { DataViewer } from './components/DataViewer';
@@ -127,21 +125,10 @@ export default function App() {
     setIsExecuting(true);
     try {
       const res = executeQuery(sqlToRun);
-      const diagnostics = analyzeSqlDiagnostics(
-        sqlToRun,
-        res.error,
-        activeDbConfig,
-        evaluateSubqueryRowCount
-      );
-      setQueryResult({
-        ...res,
-        diagnostics,
-      });
+      setQueryResult(res);
 
       if (!res.error) {
-        if (diagnostics.some((d) => d.severity === 'warning' || d.severity === 'error')) {
-          showNotification('Chú ý: Phát hiện bẫy logic SQL trong câu lệnh!');
-        } else if (res.queryType === 'SELECT') {
+        if (res.queryType === 'SELECT') {
           showNotification('Thực thi lệnh SELECT thành công');
         } else {
           showNotification(`Thực thi lệnh ${res.queryType} thành công!`);
@@ -455,7 +442,6 @@ export default function App() {
             <QueryResultView
               result={queryResult}
               onAskGeminiFix={handleFixSql}
-              onApplyFixSql={handleApplySql}
               isFixing={isFixing}
             />
           </section>
