@@ -127,6 +127,12 @@ export const GeminiPanel: React.FC<GeminiPanelProps> = ({
       'Tìm các xe chữa cháy trong bảng XE_CHUA_CHAY chưa từng được điều động lần nào',
       'Tìm các trụ nước trong bảng TRU_NUOC có áp lực chuẩn từ 5.0 bar trở lên',
     ],
+    CSDL_MAYTINH: [
+      'Hiển thị chi tiết đơn hàng gồm Mã ĐH, Ngày đặt, Tên khách hàng, Tên nhân viên, Tên máy tính, Số lượng, Đơn giá và Thành tiền',
+      'Thống kê số đơn hàng và tổng doanh thu bán ra theo từng Nhân viên (kể cả nhân viên có 0 đơn)',
+      'Tìm các mẫu máy tính trong bảng MAYTINH chưa từng được đặt mua trong bảng CHITIETDH',
+      'Thống kê tổng số lượng bán và tổng doanh thu theo từng Hãng máy tính đạt từ 50.000.000 VNĐ trở lên',
+    ],
   };
 
   const handleGenerate = (e: React.FormEvent) => {

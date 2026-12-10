@@ -697,6 +697,51 @@ const DB_TRAP_TEMPLATES: Record<DatabaseId, DbTrapTemplates> = {
       correctOutcome: 'Dùng IN hiển thị đầy đủ mọi xe chữa cháy đã tham gia nhiệm vụ.',
     },
   },
+
+  CSDL_MAYTINH: {
+    trap1: {
+      taskPrompt: 'Tìm các hãng máy tính (hang) có tổng doanh thu bán ra từ 50.000.000 VNĐ trở lên.',
+      wrongSql: `SELECT mt.hang, SUM(ct.soluong * ct.dongia) AS TongDoanhThu\nFROM MAYTINH mt\nJOIN CHITIETDH ct ON mt.mamt = ct.mamt\nWHERE SUM(ct.soluong * ct.dongia) >= 50000000\nGROUP BY mt.hang;`,
+      wrongOutcome: 'Lỗi SQLite: misuse of aggregate: SUM().',
+      correctSql: `SELECT mt.hang, SUM(ct.soluong * ct.dongia) AS TongDoanhThu\nFROM MAYTINH mt\nJOIN CHITIETDH ct ON mt.mamt = ct.mamt\nGROUP BY mt.hang\nHAVING SUM(ct.soluong * ct.dongia) >= 50000000;`,
+      correctOutcome: 'Trả về đúng 3 hãng đạt doanh thu >= 50 triệu đồng (Dell, Apple, Asus).',
+    },
+    trap2: {
+      taskPrompt: 'Thống kê số đơn hàng của TẤT CẢ nhân viên (kể cả nhân viên có 0 đơn hàng).',
+      wrongSql: `SELECT nv.manv, nv.hoten, COUNT(dh.madh) AS SoDonHang\nFROM NHANVIEN nv\nINNER JOIN DONHANG dh ON nv.manv = dh.manv\nGROUP BY nv.manv, nv.hoten;`,
+      wrongOutcome: 'INNER JOIN làm mất nhân viên NV05 chưa lập đơn hàng nào!',
+      correctSql: `SELECT nv.manv, nv.hoten, COUNT(dh.madh) AS SoDonHang\nFROM NHANVIEN nv\nLEFT JOIN DONHANG dh ON nv.manv = dh.manv\nGROUP BY nv.manv, nv.hoten;`,
+      correctOutcome: 'Giữ đủ toàn bộ 5 nhân viên; nhân viên NV05 hiển thị SoDonHang = 0.',
+    },
+    trap3: {
+      taskPrompt: 'Tìm máy tính hãng Dell HOẶC Asus VÀ có giá bán từ 20.000.000 VNĐ trở lên.',
+      wrongSql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nWHERE hang = 'Dell' OR hang = 'Asus' AND giaban >= 20000000;`,
+      wrongOutcome: 'Thiếu ngoặc làm lọt MT01 (Dell) dù giá chỉ 15.500.000 VNĐ (< 20 triệu)!',
+      correctSql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nWHERE (hang = 'Dell' OR hang = 'Asus') AND giaban >= 20000000;`,
+      correctOutcome: 'Lọc chuẩn xác máy tính hãng Dell hoặc Asus có giá >= 20.000.000 VNĐ (chỉ MT02).',
+    },
+    trap4: {
+      taskPrompt: 'Đếm số mã máy tính PHÂN BIỆT đã từng xuất hiện trong bảng CHITIETDH.',
+      wrongSql: `SELECT COUNT(mamt) AS SoMayTinh_BiTrung\nFROM CHITIETDH;`,
+      wrongOutcome: 'Đếm trùng các mẫu máy tính xuất hiện trong nhiều đơn hàng (ra 9 thay vì 5).',
+      correctSql: `SELECT COUNT(DISTINCT mamt) AS SoMayTinh_PhanBiet\nFROM CHITIETDH;`,
+      correctOutcome: 'Trả về chính xác 5 mẫu máy tính khác nhau đã được bán ra.',
+    },
+    trap5: {
+      taskPrompt: 'Tìm các khách hàng trong bảng KHACHHANG chưa cập nhật số điện thoại (sdt là NULL).',
+      wrongSql: `SELECT makh, hoten, sdt, diachi\nFROM KHACHHANG\nWHERE sdt = NULL;`,
+      wrongOutcome: 'Trả về 0 dòng vì phép so sánh = NULL luôn sai trong SQL.',
+      correctSql: `SELECT makh, hoten, sdt, diachi\nFROM KHACHHANG\nWHERE sdt IS NULL;`,
+      correctOutcome: 'Trả về đúng khách hàng KH06 (Vũ Đức Khánh) có sdt là NULL.',
+    },
+    trap6: {
+      taskPrompt: 'Tìm thông tin các máy tính đã từng được đặt mua trong bảng CHITIETDH.',
+      wrongSql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nWHERE mamt = (\n  SELECT DISTINCT mamt\n  FROM CHITIETDH\n);`,
+      wrongOutcome: 'Subquery trả về 5 mã máy tính, dấu = chỉ giữ lại duy nhất 1 mẫu đầu tiên!',
+      correctSql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nWHERE mamt IN (\n  SELECT DISTINCT mamt\n  FROM CHITIETDH\n);`,
+      correctOutcome: 'Dùng IN hiển thị đầy đủ cả 5 mẫu máy tính đã từng được đặt mua.',
+    },
+  },
 };
 
 export function getSqlTrapsForDatabase(dbConfig: DatabaseConfig): SqlTrapItem[] {

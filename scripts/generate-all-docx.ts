@@ -72,6 +72,10 @@ export const DB_DOCX_FILES: Record<DatabaseId, { filename: string; title: string
     filename: 'Bai_Tap_SQL_CSDL_CUUHOA.docx',
     title: 'Bài tập SQL - CSDL_CUUHOA (15 câu)',
   },
+  CSDL_MAYTINH: {
+    filename: 'Bai_Tap_SQL_CSDL_MAYTINH.docx',
+    title: 'Bài tập SQL - CSDL_MAYTINH (15 câu)',
+  },
 };
 
 async function generateAll() {

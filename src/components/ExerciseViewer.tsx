@@ -123,6 +123,13 @@ const DB_DOWNLOAD_INFO: Record<
     subtitle: '4 Bảng • Cứu Hỏa PCCC (15 câu)',
     icon: 'fa-fire-extinguisher text-red-600',
   },
+  CSDL_MAYTINH: {
+    filename: 'Bai_Tap_SQL_CSDL_MAYTINH.docx',
+    studentFilename: 'Bai_Tap_SQL_CSDL_MAYTINH_De_Bai.docx',
+    name: 'CSDL_MAYTINH',
+    subtitle: '5 Bảng • Kinh Doanh Máy Tính (15 câu)',
+    icon: 'fa-laptop text-blue-600',
+  },
 };
 
 export const ExerciseViewer: React.FC<ExerciseViewerProps> = ({

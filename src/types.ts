@@ -13,7 +13,8 @@ export type DatabaseId =
   | 'CSDL_QLKHO'
   | 'CSDL_KDSACH'
   | 'CSDL_QLTAU'
-  | 'CSDL_CUUHOA';
+  | 'CSDL_CUUHOA'
+  | 'CSDL_MAYTINH';
 
 export type ExerciseLevel = 'Nhận biết' | 'Thông hiểu' | 'Vận dụng';
 export type QuizLevel = 'Nhận biết' | 'Thông hiểu' | 'Vận dụng';

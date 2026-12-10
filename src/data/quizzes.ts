@@ -3118,4 +3118,225 @@ export const QUIZZES_BY_DATABASE: Record<DatabaseId, QuizQuestion[]> = {
       relatedSql: `SELECT vc.MaVu, vc.DiaDiem, SUM(xe.DungTichNuoc) AS TongDungTichNuoc\nFROM VU_CHAY vc\nJOIN DIEU_DONG_XE dd ON vc.MaVu = dd.MaVu\nJOIN XE_CHUA_CHAY xe ON dd.MaXe = xe.MaXe\nGROUP BY vc.MaVu, vc.DiaDiem\nORDER BY TongDungTichNuoc DESC\nLIMIT 1;`,
     },
   ],
+
+  // ==========================================
+  // 17. CSDL_MAYTINH (5 Bảng - Kinh Doanh Máy Tính)
+  // ==========================================
+  CSDL_MAYTINH: [
+    // --- 3 CÂU NHẬN BIẾT ---
+    {
+      id: 'MT-Q01',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Nhận biết',
+      order: 1,
+      question: 'Trong CSDL_MAYTINH, bảng DONHANG có khóa chính và các khóa ngoại nào?',
+      options: [
+        { key: 'A', text: 'Khóa chính là madh; hai khóa ngoại là makh (tham chiếu KHACHHANG) và manv (tham chiếu NHANVIEN).' },
+        { key: 'B', text: 'Khóa chính là makh; khóa ngoại là tongtien.' },
+        { key: 'C', text: 'Khóa chính là mamt; khóa ngoại là manv.' },
+        { key: 'D', text: 'Khóa chính là ngaydat; không có khóa ngoại.' },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Bảng DONHANG(madh, makh, manv, ngaydat, tongtien) dùng madh làm khóa chính, makh tham chiếu KHACHHANG và manv tham chiếu NHANVIEN.',
+      relatedSql: `SELECT *\nFROM DONHANG;`,
+    },
+    {
+      id: 'MT-Q02',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Nhận biết',
+      order: 2,
+      question: 'Câu lệnh SQL nào hiển thị danh sách tất cả máy tính gồm mamt, tenmt, hang và giaban, sắp xếp theo giaban giảm dần?',
+      options: [
+        { key: 'A', text: 'SELECT mamt, tenmt, hang, giaban FROM MAYTINH ORDER BY giaban DESC;' },
+        { key: 'B', text: 'SELECT * FROM MAYTINH SORT BY giaban DESC;' },
+        { key: 'C', text: 'SELECT mamt, tenmt FROM MAYTINH GROUP BY giaban DESC;' },
+        { key: 'D', text: 'GET mamt, tenmt FROM MAYTINH ORDER BY giaban ASC;' },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Mệnh đề ORDER BY giaban DESC sắp xếp các máy tính theo giá bán từ cao nhất (MT06 - 32 triệu) xuống thấp nhất (MT01 - 15,5 triệu).',
+      relatedSql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nORDER BY giaban DESC;`,
+    },
+    {
+      id: 'MT-Q03',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Nhận biết',
+      order: 3,
+      question: 'Theo dữ liệu trong bảng MAYTINH, mẫu máy tính nào có giá bán (giaban) cao nhất?',
+      sqlSnippet: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nORDER BY giaban DESC\nLIMIT 1;`,
+      options: [
+        { key: 'A', text: 'MT01 - Dell Inspiron 15 3520 (15.500.000 VNĐ)' },
+        { key: 'B', text: 'MT02 - Dell XPS 13 9315 (28.000.000 VNĐ)' },
+        { key: 'C', text: 'MT06 - Lenovo ThinkPad X1 Carbon (32.000.000 VNĐ)' },
+        { key: 'D', text: 'MT05 - MacBook Air M2 13 inch (24.500.000 VNĐ)' },
+      ],
+      correctAnswer: 'C',
+      explanation: 'Trong bảng MAYTINH, MT06 (Lenovo ThinkPad X1 Carbon) có giá bán cao nhất là 32.000.000 VNĐ.',
+      relatedSql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nORDER BY giaban DESC\nLIMIT 1;`,
+    },
+
+    // --- 3 CÂU THÔNG HIỂU ---
+    {
+      id: 'MT-Q04',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Thông hiểu',
+      order: 4,
+      question: 'Để tìm khách hàng trong bảng KHACHHANG chưa cập nhật số điện thoại (giá trị rỗng NULL), mệnh đề WHERE nào viết đúng chuẩn SQL?',
+      options: [
+        { key: 'A', text: 'WHERE sdt IS NULL' },
+        { key: 'B', text: 'WHERE sdt = NULL' },
+        { key: 'C', text: "WHERE sdt = 'NULL'" },
+        { key: 'D', text: 'WHERE sdt == 0' },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Trong SQL, kiểm tra giá trị rỗng bắt buộc phải dùng IS NULL (trả về khách hàng KH06 - Vũ Đức Khánh).',
+      relatedSql: `SELECT makh, hoten, sdt, diachi\nFROM KHACHHANG\nWHERE sdt IS NULL;`,
+    },
+    {
+      id: 'MT-Q05',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Thông hiểu',
+      order: 5,
+      question: 'Để hiển thị Mã đơn hàng (madh), Họ tên khách hàng, Họ tên nhân viên, Tên máy tính (tenmt) và Số lượng mua (ct.soluong), cần kết nối bao nhiêu bảng?',
+      options: [
+        { key: 'A', text: 'Kết nối cả 5 bảng: CHITIETDH, DONHANG, KHACHHANG, NHANVIEN và MAYTINH.' },
+        { key: 'B', text: 'Chỉ cần kết nối 2 bảng KHACHHANG và MAYTINH.' },
+        { key: 'C', text: 'Chỉ cần kết nối 2 bảng DONHANG và NHANVIEN.' },
+        { key: 'D', text: 'Chỉ cần truy vấn trên bảng CHITIETDH.' },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Thông tin nằm rải rác trên cả 5 bảng: tenmt ở MAYTINH, soluong mua ở CHITIETDH, liên kết đơn ở DONHANG, tên khách ở KHACHHANG và tên nhân viên ở NHANVIEN.',
+      relatedSql: `SELECT dh.madh, kh.hoten AS TenKH, nv.hoten AS TenNV, mt.tenmt, ct.soluong\nFROM CHITIETDH ct\nJOIN DONHANG dh ON ct.madh = dh.madh\nJOIN KHACHHANG kh ON dh.makh = kh.makh\nJOIN NHANVIEN nv ON dh.manv = nv.manv\nJOIN MAYTINH mt ON ct.mamt = mt.mamt;`,
+    },
+    {
+      id: 'MT-Q06',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Thông hiểu',
+      order: 6,
+      question: 'Quan sát câu lệnh SQL:\nSELECT COUNT(*) AS SoMatHang\nFROM CHITIETDH\nWHERE madh = \'DH01\';\nĐơn hàng \'DH01\' có bao nhiêu dòng chi tiết máy tính?',
+      sqlSnippet: `SELECT COUNT(*) AS SoMatHang\nFROM CHITIETDH\nWHERE madh = 'DH01';`,
+      options: [
+        { key: 'A', text: '1 dòng' },
+        { key: 'B', text: '2 dòng (MT01 và MT03)' },
+        { key: 'C', text: '3 dòng' },
+        { key: 'D', text: '4 dòng' },
+      ],
+      correctAnswer: 'B',
+      explanation: 'Trong bảng CHITIETDH, đơn hàng DH01 gồm 2 mẫu máy tính: MT01 (số lượng 2) và MT03 (số lượng 1).',
+      relatedSql: `SELECT ct.madh, ct.mamt, mt.tenmt, ct.soluong, ct.dongia\nFROM CHITIETDH ct\nJOIN MAYTINH mt ON ct.mamt = mt.mamt\nWHERE ct.madh = 'DH01';`,
+    },
+
+    // --- 4 CÂU VẬN DỤNG ---
+    {
+      id: 'MT-Q07',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Vận dụng',
+      order: 7,
+      question: 'Câu lệnh nào thống kê tổng doanh thu bán ra theo từng Hãng máy tính (hang), chỉ giữ lại những hãng đạt doanh thu từ 50.000.000 VNĐ trở lên?',
+      options: [
+        {
+          key: 'A',
+          text: `SELECT mt.hang, SUM(ct.soluong * ct.dongia) AS TongDoanhThu\nFROM MAYTINH mt\nJOIN CHITIETDH ct ON mt.mamt = ct.mamt\nGROUP BY mt.hang\nHAVING SUM(ct.soluong * ct.dongia) >= 50000000;`,
+        },
+        {
+          key: 'B',
+          text: `SELECT mt.hang, SUM(ct.soluong * ct.dongia) FROM MAYTINH mt JOIN CHITIETDH ct ON mt.mamt = ct.mamt WHERE SUM(ct.soluong * ct.dongia) >= 50000000 GROUP BY mt.hang;`,
+        },
+        {
+          key: 'C',
+          text: `SELECT hang, SUM(giaban) FROM MAYTINH WHERE giaban >= 50000000;`,
+        },
+        {
+          key: 'D',
+          text: `SELECT mamt, COUNT(*) FROM CHITIETDH HAVING dongia >= 50000000;`,
+        },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Điều kiện lọc trên hàm tổng hợp SUM(ct.soluong * ct.dongia) bắt buộc phải đặt trong mệnh đề HAVING sau GROUP BY.',
+      relatedSql: `SELECT mt.hang, SUM(ct.soluong * ct.dongia) AS TongDoanhThu\nFROM MAYTINH mt\nJOIN CHITIETDH ct ON mt.mamt = ct.mamt\nGROUP BY mt.hang\nHAVING SUM(ct.soluong * ct.dongia) >= 50000000\nORDER BY TongDoanhThu DESC;`,
+    },
+    {
+      id: 'MT-Q08',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Vận dụng',
+      order: 8,
+      question: 'Trong bảng MAYTINH, mẫu máy tính nào chưa từng được bán trong bảng CHITIETDH, và dùng cách nào để tìm?',
+      options: [
+        {
+          key: 'A',
+          text: 'MT06 (Lenovo ThinkPad X1 Carbon) - dùng LEFT JOIN từ MAYTINH sang CHITIETDH kết hợp WHERE ct.madh IS NULL',
+        },
+        {
+          key: 'B',
+          text: 'MT01 (Dell Inspiron 15 3520) - dùng INNER JOIN',
+        },
+        {
+          key: 'C',
+          text: 'MT04 (HP Pavilion 15) - dùng WHERE ct.madh = NULL',
+        },
+        {
+          key: 'D',
+          text: 'Tất cả 6 mẫu máy tính đều đã có đơn hàng',
+        },
+      ],
+      correctAnswer: 'A',
+      explanation: 'MT06 chưa xuất hiện trong CHITIETDH. Dùng LEFT JOIN kết hợp WHERE ct.madh IS NULL sẽ lọc chính xác mẫu máy tính chưa bán được này.',
+      relatedSql: `SELECT mt.mamt, mt.tenmt, mt.hang, mt.giaban\nFROM MAYTINH mt\nLEFT JOIN CHITIETDH ct ON mt.mamt = ct.mamt\nWHERE ct.madh IS NULL;`,
+    },
+    {
+      id: 'MT-Q09',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Vận dụng',
+      order: 9,
+      question: 'Nhân viên nào trong bảng NHANVIEN hiện chưa lập bất kỳ đơn hàng nào trong bảng DONHANG?',
+      options: [
+        {
+          key: 'A',
+          text: 'NV05 (Phạm Văn Phúc) - tìm bằng LEFT JOIN từ NHANVIEN sang DONHANG kết hợp WHERE dh.madh IS NULL',
+        },
+        {
+          key: 'B',
+          text: 'NV01 (Đỗ Minh Khôi)',
+        },
+        {
+          key: 'C',
+          text: 'NV02 (Nguyễn Ngọc Lan)',
+        },
+        {
+          key: 'D',
+          text: 'Cả 5 nhân viên đều đã lập đơn hàng',
+        },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Nhân viên NV05 (Phạm Văn Phúc) chưa xuất hiện trong bảng DONHANG.',
+      relatedSql: `SELECT nv.manv, nv.hoten, nv.luong\nFROM NHANVIEN nv\nLEFT JOIN DONHANG dh ON nv.manv = dh.manv\nWHERE dh.madh IS NULL;`,
+    },
+    {
+      id: 'MT-Q10',
+      databaseId: 'CSDL_MAYTINH',
+      level: 'Vận dụng',
+      order: 10,
+      question: 'Câu lệnh nào tìm Khách hàng (makh, hoten) có tổng chi tiêu mua hàng (SUM(dh.tongtien)) lớn nhất?',
+      options: [
+        {
+          key: 'A',
+          text: `SELECT kh.makh, kh.hoten, SUM(dh.tongtien) AS TongChiTieu\nFROM KHACHHANG kh\nJOIN DONHANG dh ON kh.makh = dh.makh\nGROUP BY kh.makh, kh.hoten\nORDER BY TongChiTieu DESC\nLIMIT 1;`,
+        },
+        {
+          key: 'B',
+          text: `SELECT makh, MAX(tongtien) FROM DONHANG;`,
+        },
+        {
+          key: 'C',
+          text: `SELECT makh, hoten FROM KHACHHANG ORDER BY makh DESC LIMIT 1;`,
+        },
+        {
+          key: 'D',
+          text: `SELECT manv, SUM(luong) FROM NHANVIEN LIMIT 1;`,
+        },
+      ],
+      correctAnswer: 'A',
+      explanation: 'Gom nhóm theo từng khách hàng để cộng tổng giá trị mọi đơn hàng của họ, sắp xếp giảm dần và chọn khách hàng đứng đầu bằng LIMIT 1 (KH01 - Nguyễn Văn An: 113.500.000 VNĐ).',
+      relatedSql: `SELECT kh.makh, kh.hoten, SUM(dh.tongtien) AS TongChiTieu\nFROM KHACHHANG kh\nJOIN DONHANG dh ON kh.makh = dh.makh\nGROUP BY kh.makh, kh.hoten\nORDER BY TongChiTieu DESC\nLIMIT 1;`,
+    },
+  ],
 };

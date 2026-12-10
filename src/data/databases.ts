@@ -1784,4 +1784,170 @@ erDiagram
       },
     ],
   },
+
+  CSDL_MAYTINH: {
+    id: 'CSDL_MAYTINH',
+    name: 'CSDL_MAYTINH',
+    subtitle: 'Khách hàng, Máy tính, Nhân viên, Đơn hàng & Chi tiết ĐH (5 Bảng)',
+    description: 'Cơ sở dữ liệu quản lý kinh doanh máy tính gồm 5 bảng: KHACHHANG(makh, hoten, sdt, diachi), MAYTINH(mamt, tenmt, hang, giaban, soluong), NHANVIEN(manv, hoten, sdt, luong), DONHANG(madh, makh, manv, ngaydat, tongtien) và CHITIETDH(madh, mamt, soluong, dongia).',
+    badge: '5 Bảng • Kinh Doanh Máy Tính',
+    iconClass: 'fa-solid fa-laptop',
+    ddl: `
+CREATE TABLE KHACHHANG (
+  makh TEXT PRIMARY KEY,
+  hoten TEXT NOT NULL,
+  sdt TEXT,
+  diachi TEXT NOT NULL
+);
+
+CREATE TABLE MAYTINH (
+  mamt TEXT PRIMARY KEY,
+  tenmt TEXT NOT NULL,
+  hang TEXT NOT NULL,
+  giaban INTEGER NOT NULL,
+  soluong INTEGER NOT NULL
+);
+
+CREATE TABLE NHANVIEN (
+  manv TEXT PRIMARY KEY,
+  hoten TEXT NOT NULL,
+  sdt TEXT NOT NULL,
+  luong INTEGER NOT NULL
+);
+
+CREATE TABLE DONHANG (
+  madh TEXT PRIMARY KEY,
+  makh TEXT NOT NULL,
+  manv TEXT NOT NULL,
+  ngaydat TEXT NOT NULL,
+  tongtien INTEGER NOT NULL,
+  FOREIGN KEY (makh) REFERENCES KHACHHANG(makh),
+  FOREIGN KEY (manv) REFERENCES NHANVIEN(manv)
+);
+
+CREATE TABLE CHITIETDH (
+  madh TEXT NOT NULL,
+  mamt TEXT NOT NULL,
+  soluong INTEGER NOT NULL,
+  dongia INTEGER NOT NULL,
+  PRIMARY KEY (madh, mamt),
+  FOREIGN KEY (madh) REFERENCES DONHANG(madh),
+  FOREIGN KEY (mamt) REFERENCES MAYTINH(mamt)
+);
+    `.trim(),
+    seed: `
+INSERT INTO KHACHHANG (makh, hoten, sdt, diachi) VALUES
+('KH01', 'Nguyễn Văn An', '0901234561', 'Quận 1, TP.HCM'),
+('KH02', 'Trần Thị Bình', '0902345672', 'Quận 3, TP.HCM'),
+('KH03', 'Lê Minh Châu', '0913456783', 'TP Thủ Đức, TP.HCM'),
+('KH04', 'Phạm Quốc Dũng', '0934567894', 'Quận Hải Châu, Đà Nẵng'),
+('KH05', 'Hoàng Thu Hà', '0985678905', 'Quận Cầu Giấy, Hà Nội'),
+('KH06', 'Vũ Đức Khánh', NULL, 'Quận Bình Thạnh, TP.HCM');
+
+INSERT INTO MAYTINH (mamt, tenmt, hang, giaban, soluong) VALUES
+('MT01', 'Dell Inspiron 15 3520', 'Dell', 15500000, 12),
+('MT02', 'Dell XPS 13 9315', 'Dell', 28000000, 5),
+('MT03', 'Asus Vivobook 15 OLED', 'Asus', 17500000, 10),
+('MT04', 'HP Pavilion 15', 'HP', 16000000, 8),
+('MT05', 'MacBook Air M2 13 inch', 'Apple', 24500000, 6),
+('MT06', 'Lenovo ThinkPad X1 Carbon', 'Lenovo', 32000000, 4);
+
+INSERT INTO NHANVIEN (manv, hoten, sdt, luong) VALUES
+('NV01', 'Đỗ Minh Khôi', '0908111221', 12000000),
+('NV02', 'Nguyễn Ngọc Lan', '0908111222', 14500000),
+('NV03', 'Trần Hoàng Nam', '0908111223', 11000000),
+('NV04', 'Lê Thị Oanh', '0908111224', 15000000),
+('NV05', 'Phạm Văn Phúc', '0908111225', 9500000);
+
+INSERT INTO DONHANG (madh, makh, manv, ngaydat, tongtien) VALUES
+('DH01', 'KH01', 'NV01', '2025-02-10', 48500000),
+('DH02', 'KH02', 'NV02', '2025-02-12', 28000000),
+('DH03', 'KH01', 'NV02', '2025-02-18', 65000000),
+('DH04', 'KH03', 'NV03', '2025-02-25', 15500000),
+('DH05', 'KH04', 'NV04', '2025-03-02', 59500000),
+('DH06', 'KH05', 'NV01', '2025-03-05', 32000000);
+
+INSERT INTO CHITIETDH (madh, mamt, soluong, dongia) VALUES
+('DH01', 'MT01', 2, 15500000),
+('DH01', 'MT03', 1, 17500000),
+('DH02', 'MT02', 1, 28000000),
+('DH03', 'MT05', 2, 24500000),
+('DH03', 'MT04', 1, 16000000),
+('DH04', 'MT01', 1, 15500000),
+('DH05', 'MT03', 2, 17500000),
+('DH05', 'MT05', 1, 24500000),
+('DH06', 'MT04', 2, 16000000);
+    `.trim(),
+    mermaidErd: `
+erDiagram
+    KHACHHANG ||--o{ DONHANG : "đặt mua"
+    NHANVIEN ||--o{ DONHANG : "lập đơn"
+    DONHANG ||--|{ CHITIETDH : "gồm chi tiết"
+    MAYTINH ||--o{ CHITIETDH : "có trong"
+    KHACHHANG {
+        string makh PK "Mã khách hàng"
+        string hoten "Họ tên khách hàng"
+        string sdt "Số điện thoại"
+        string diachi "Địa chỉ"
+    }
+    MAYTINH {
+        string mamt PK "Mã máy tính"
+        string tenmt "Tên máy tính"
+        string hang "Hãng sản xuất"
+        int giaban "Giá bán (VNĐ)"
+        int soluong "Số lượng tồn kho"
+    }
+    NHANVIEN {
+        string manv PK "Mã nhân viên"
+        string hoten "Họ tên nhân viên"
+        string sdt "Số điện thoại"
+        int luong "Mức lương (VNĐ)"
+    }
+    DONHANG {
+        string madh PK "Mã đơn hàng"
+        string makh FK "Mã khách hàng tham chiếu KHACHHANG"
+        string manv FK "Mã nhân viên tham chiếu NHANVIEN"
+        date ngaydat "Ngày đặt hàng"
+        int tongtien "Tổng tiền đơn hàng (VNĐ)"
+    }
+    CHITIETDH {
+        string madh PK,FK "Mã đơn hàng tham chiếu DONHANG"
+        string mamt PK,FK "Mã máy tính tham chiếu MAYTINH"
+        int soluong "Số lượng mua"
+        int dongia "Đơn giá bán (VNĐ)"
+    }
+    `.trim(),
+    sampleQueries: [
+      {
+        title: 'Chi tiết đơn hàng đầy đủ (kết nối 5 bảng): Mã ĐH, Ngày đặt, Khách hàng, Nhân viên, Tên máy tính, Số lượng, Đơn giá & Thành tiền',
+        sql: `SELECT dh.madh, dh.ngaydat, kh.hoten AS TenKhachHang, nv.hoten AS TenNhanVien, mt.tenmt, ct.soluong, ct.dongia, (ct.soluong * ct.dongia) AS ThanhTien\nFROM CHITIETDH ct\nJOIN DONHANG dh ON ct.madh = dh.madh\nJOIN KHACHHANG kh ON dh.makh = kh.makh\nJOIN NHANVIEN nv ON dh.manv = nv.manv\nJOIN MAYTINH mt ON ct.mamt = mt.mamt\nORDER BY dh.madh, mt.mamt;`,
+        explanation: 'Kết nối toàn bộ 5 bảng (CHITIETDH, DONHANG, KHACHHANG, NHANVIEN, MAYTINH) để lập hóa đơn bán hàng chi tiết.',
+        difficulty: 'Trung bình',
+      },
+      {
+        title: 'Thống kê số đơn hàng và tổng doanh thu theo từng Nhân viên bán hàng (LEFT JOIN & GROUP BY)',
+        sql: `SELECT nv.manv, nv.hoten, COUNT(dh.madh) AS SoDonHang, COALESCE(SUM(dh.tongtien), 0) AS TongDoanhThu\nFROM NHANVIEN nv\nLEFT JOIN DONHANG dh ON nv.manv = dh.manv\nGROUP BY nv.manv, nv.hoten\nORDER BY TongDoanhThu DESC;`,
+        explanation: 'Sử dụng LEFT JOIN kết hợp GROUP BY để thống kê doanh thu bán hàng của từng nhân viên, giữ lại cả nhân viên NV05 chưa có đơn hàng.',
+        difficulty: 'Trung bình',
+      },
+      {
+        title: 'Liệt kê các máy tính có giá bán từ 20.000.000 VNĐ trở lên, sắp xếp giảm dần theo giá',
+        sql: `SELECT mamt, tenmt, hang, giaban, soluong\nFROM MAYTINH\nWHERE giaban >= 20000000\nORDER BY giaban DESC;`,
+        explanation: 'Lọc các mẫu máy tính phân khúc cao cấp có giaban >= 20.000.000 VNĐ từ bảng MAYTINH.',
+        difficulty: 'Cơ bản',
+      },
+      {
+        title: 'Tìm các mẫu máy tính chưa từng được đặt mua trong bất kỳ đơn hàng nào (LEFT JOIN & IS NULL)',
+        sql: `SELECT mt.mamt, mt.tenmt, mt.hang, mt.giaban\nFROM MAYTINH mt\nLEFT JOIN CHITIETDH ct ON mt.mamt = ct.mamt\nWHERE ct.madh IS NULL;`,
+        explanation: 'Dùng LEFT JOIN từ MAYTINH sang CHITIETDH và kiểm tra ct.madh IS NULL để tìm máy tính chưa bán được chiếc nào (MT06 - Lenovo ThinkPad X1 Carbon).',
+        difficulty: 'Nâng cao',
+      },
+      {
+        title: 'Thống kê tổng số lượng bán và tổng doanh thu theo từng Hãng máy tính có doanh thu từ 50.000.000 VNĐ trở lên (HAVING)',
+        sql: `SELECT mt.hang, SUM(ct.soluong) AS TongSoLuongBan, SUM(ct.soluong * ct.dongia) AS TongDoanhThu\nFROM MAYTINH mt\nJOIN CHITIETDH ct ON mt.mamt = ct.mamt\nGROUP BY mt.hang\nHAVING SUM(ct.soluong * ct.dongia) >= 50000000\nORDER BY TongDoanhThu DESC;`,
+        explanation: 'Kết nối MAYTINH và CHITIETDH, gom nhóm theo hãng và dùng HAVING lọc các hãng đạt doanh thu từ 50 triệu đồng trở lên (Dell, Apple, Asus).',
+        difficulty: 'Nâng cao',
+      },
+    ],
+  },
 };

@@ -665,6 +665,49 @@ const DB_KEYWORD_EXAMPLES: Record<DatabaseId, DbKeywordExamples> = {
       explain: 'Sắp xếp giảm dần theo `DungTichNuoc` và lấy 3 xe lớn nhất.',
     },
   },
+
+  CSDL_MAYTINH: {
+    exists: {
+      task: 'Tìm các máy tính ĐÃ TỪNG ĐƯỢC ĐẶT MUA trong bảng CHITIETDH (dùng EXISTS).',
+      sql: `SELECT mt.mamt, mt.tenmt, mt.hang, mt.giaban\nFROM MAYTINH mt\nWHERE EXISTS (\n  SELECT 1\n  FROM CHITIETDH ct\n  WHERE ct.mamt = mt.mamt\n);`,
+      explain: '`EXISTS` kiểm tra từng mẫu máy tính xem có tồn tại dòng chi tiết đặt mua nào trong `CHITIETDH` hay không.',
+    },
+    notExists: {
+      task: 'Tìm các máy tính CHƯA TỪNG ĐƯỢC ĐẶT MUA lần nào (dùng NOT EXISTS).',
+      sql: `SELECT mt.mamt, mt.tenmt, mt.hang, mt.giaban\nFROM MAYTINH mt\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM CHITIETDH ct\n  WHERE ct.mamt = mt.mamt\n);`,
+      explain: '`NOT EXISTS` lọc chính xác mẫu máy tính `MT06` (Lenovo ThinkPad X1 Carbon) chưa có lượt mua nào!',
+    },
+    notIn: {
+      task: 'Tìm các khách hàng chưa từng đặt đơn hàng nào bằng NOT IN.',
+      sql: `SELECT makh, hoten, sdt, diachi\nFROM KHACHHANG\nWHERE makh NOT IN (\n  SELECT DISTINCT makh\n  FROM DONHANG\n  WHERE makh IS NOT NULL\n);`,
+      explain: 'Lọc ra khách hàng chưa từng đặt đơn (`KH06` - Vũ Đức Khánh).',
+    },
+    caseWhen: {
+      task: 'Phân khúc giá bán các mẫu máy tính bằng CASE WHEN.',
+      sql: `SELECT mamt, tenmt, hang, giaban,\n  CASE\n    WHEN giaban >= 25000000 THEN 'Cao cấp'\n    WHEN giaban >= 17000000 THEN 'Tầm trung'\n    ELSE 'Phổ thông'\n  END AS PhanKhuc\nFROM MAYTINH\nORDER BY giaban DESC;`,
+      explain: 'Dùng `CASE WHEN` phân loại từng mẫu máy tính theo mức giá bán.',
+    },
+    between: {
+      task: 'Tìm các máy tính có giá bán từ 16.000.000 đến 25.000.000 VNĐ bằng BETWEEN.',
+      sql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nWHERE giaban BETWEEN 16000000 AND 25000000\nORDER BY giaban DESC;`,
+      explain: 'Lọc các mẫu máy tính có giá nằm trong đoạn [16 triệu, 25 triệu].',
+    },
+    union: {
+      task: 'Gộp danh sách máy tính hãng Dell và máy tính có giá bán từ 24.000.000 VNĐ trở lên bằng UNION.',
+      sql: `SELECT mamt, tenmt, hang, giaban FROM MAYTINH WHERE hang = 'Dell'\nUNION\nSELECT mamt, tenmt, hang, giaban FROM MAYTINH WHERE giaban >= 24000000;`,
+      explain: '`UNION` ghép 2 tập máy tính và tự động khử mẫu `MT02` (Dell XPS) bị trùng ở cả 2 điều kiện.',
+    },
+    cteWith: {
+      task: 'Dùng WITH (CTE) thống kê số đơn và tổng doanh thu của từng nhân viên bán hàng.',
+      sql: `WITH DoanhThuNV AS (\n  SELECT manv, COUNT(madh) AS SoDon, SUM(tongtien) AS TongDoanhThu\n  FROM DONHANG\n  GROUP BY manv\n)\nSELECT nv.manv, nv.hoten, COALESCE(d.SoDon, 0) AS SoDon, COALESCE(d.TongDoanhThu, 0) AS TongDoanhThu\nFROM NHANVIEN nv\nLEFT JOIN DoanhThuNV d ON nv.manv = d.manv\nORDER BY TongDoanhThu DESC;`,
+      explain: 'CTE tổng hợp số đơn và doanh thu theo nhân viên, kết hợp `LEFT JOIN` giữ đủ cả nhân viên chưa có đơn (`NV05`).',
+    },
+    orderLimit: {
+      task: 'Liệt kê Top 3 máy tính có giá bán cao nhất bằng ORDER BY DESC và LIMIT.',
+      sql: `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nORDER BY giaban DESC\nLIMIT 3;`,
+      explain: 'Sắp xếp giảm dần theo `giaban` và lấy 3 mẫu máy tính cao cấp nhất.',
+    },
+  },
 };
 
 /**
@@ -1181,6 +1224,9 @@ ${formatted}
     } else if (dbConfig.id === 'CSDL_CUUHOA') {
       exampleSql = `SELECT MaXe, BienSo, DungTichNuoc\nFROM XE_CHUA_CHAY\nWHERE BienSo LIKE '51A%';`;
       likeExplain = `Tìm tất cả các xe chữa cháy mang biển số bắt đầu bằng "51A".`;
+    } else if (dbConfig.id === 'CSDL_MAYTINH') {
+      exampleSql = `SELECT mamt, tenmt, hang, giaban\nFROM MAYTINH\nWHERE tenmt LIKE 'Dell%';`;
+      likeExplain = `Tìm tất cả các mẫu máy tính có tên bắt đầu bằng "Dell".`;
     } else {
       exampleSql = dbConfig.sampleQueries[0]?.sql || `SELECT * FROM ${dbConfig.name};`;
       likeExplain = `Ví dụ truy vấn mẫu sẵn sàng chạy trên CSDL ${dbConfig.name}.`;
@@ -1228,6 +1274,8 @@ ${formatted}
       exampleSql = `UPDATE THUYENVIEN\nSET MucLuong = MucLuong + 2000000\nWHERE ChucDanh = 'Thuyền trưởng';`;
     } else if (dbConfig.id === 'CSDL_CUUHOA') {
       exampleSql = `UPDATE TRU_NUOC\nSET ApLucChuan = 5.2\nWHERE MaTru = 'TN01';`;
+    } else if (dbConfig.id === 'CSDL_MAYTINH') {
+      exampleSql = `UPDATE MAYTINH\nSET giaban = giaban - 500000\nWHERE mamt = 'MT01';`;
     } else {
       exampleSql = dbConfig.sampleQueries[0]?.sql || `SELECT 1;`;
     }
@@ -1402,14 +1450,119 @@ export function generateOfflineSql(
     return syntaxAnswer;
   }
 
-  // 2. Try matching predefined sample queries for this database
+  // 2. Smart Vietnamese Text-to-SQL parser for HOC_SINH (avoids wrong sample matches!)
+  if (dbConfig.id === 'HOC_SINH') {
+    const conds: string[] = [];
+    const explainParts: string[] = [];
+
+    // Gender (use Unicode-safe boundaries since \b does not treat Vietnamese diacritics like 'ữ' as \w)
+    const hasNu = /(?:^|[\s,.;:!?()'"-])(?:nữ|nu)(?=$|[\s,.;:!?()'"-])/.test(pLower);
+    const hasNam = /(?:^|[\s,.;:!?()'"-])nam(?=$|[\s,.;:!?()'"-])/.test(pLower);
+    if (hasNu && !hasNam) {
+      conds.push(`GT = 'Nữ'`);
+      explainParts.push(`giới tính Nữ (\`GT = 'Nữ'\`)`);
+    } else if (hasNam && !hasNu) {
+      conds.push(`GT = 'Nam'`);
+      explainParts.push(`giới tính Nam (\`GT = 'Nam'\`)`);
+    }
+
+    // Group (tổ X)
+    const toMatch = pLower.match(/tổ\s*(\d+)/i);
+    if (toMatch) {
+      conds.push(`To_hoc = ${toMatch[1]}`);
+      explainParts.push(`thuộc tổ ${toMatch[1]} (\`To_hoc = ${toMatch[1]}\`)`);
+    }
+
+    // DoanVien
+    if (pLower.includes('chưa vào đoàn') || pLower.includes('không phải đoàn viên') || pLower.includes('chưa là đoàn viên')) {
+      conds.push(`DoanVien = 0`);
+      explainParts.push(`chưa vào Đoàn (\`DoanVien = 0\`)`);
+    } else if (pLower.includes('đã vào đoàn') || pLower.includes('là đoàn viên')) {
+      conds.push(`DoanVien = 1`);
+      explainParts.push(`là Đoàn viên (\`DoanVien = 1\`)`);
+    }
+
+    // Diem Van condition
+    const vanMatch = pLower.match(/(?:điểm\s+)?văn\s*(từ|>=|>|<=|<|=|trên|dưới|nhỏ hơn|lớn hơn)?\s*(\d+(?:[.,]\d+)?)/i);
+    if (vanMatch) {
+      const val = vanMatch[2].replace(',', '.');
+      const kw = (vanMatch[1] || '').toLowerCase();
+      const op =
+        kw === '>' || kw === 'trên' || kw === 'lớn hơn'
+          ? '>'
+          : kw === '<' || kw === 'dưới' || kw === 'nhỏ hơn'
+          ? '<'
+          : kw === '<='
+          ? '<='
+          : kw === '='
+          ? '='
+          : '>=';
+      conds.push(`Van ${op} ${val}`);
+      explainParts.push(`điểm Văn ${op} ${val}`);
+    }
+
+    // Diem Toan condition
+    const toanMatch = pLower.match(/(?:điểm\s+)?toán\s*(từ|>=|>|<=|<|=|trên|dưới|nhỏ hơn|lớn hơn)?\s*(\d+(?:[.,]\d+)?)/i);
+    if (toanMatch) {
+      const val = toanMatch[2].replace(',', '.');
+      const kw = (toanMatch[1] || '').toLowerCase();
+      const op =
+        kw === '>' || kw === 'trên' || kw === 'lớn hơn'
+          ? '>'
+          : kw === '<' || kw === 'dưới' || kw === 'nhỏ hơn'
+          ? '<'
+          : kw === '<='
+          ? '<='
+          : kw === '='
+          ? '='
+          : '>=';
+      conds.push(`Toan ${op} ${val}`);
+      explainParts.push(`điểm Toán ${op} ${val}`);
+    }
+
+    // Average of both Toán and Văn by group
+    if ((pLower.includes('trung bình') || pLower.includes('tb')) && pLower.includes('từng tổ')) {
+      const sql = formatSql(
+        `SELECT To_hoc, COUNT(*) AS SoHS, ROUND(AVG(Toan), 2) AS TB_Toan, ROUND(AVG(Van), 2) AS TB_Van\nFROM HOC_SINH\nGROUP BY To_hoc\nORDER BY To_hoc;`
+      );
+      return {
+        text: `### 🎓 [Chuyên gia cấp cao SQL]: Tính điểm trung bình Toán & Văn theo từng tổ\n\n\`\`\`sql\n${sql}\n\`\`\`\n\n- Gom nhóm theo \`To_hoc\` và dùng hàm \`AVG(Toan)\`, \`AVG(Van)\` kèm \`ROUND(..., 2)\` để làm tròn 2 chữ số thập phân.`,
+        sqlOnly: sql,
+      };
+    }
+
+    if (conds.length > 0) {
+      const sql = formatSql(
+        `SELECT MaSo, HoDem, Ten, GT, To_hoc, Toan, Van, DoanVien\nFROM HOC_SINH\nWHERE ${conds.join(' AND ')};`
+      );
+      return {
+        text: `### 🎓 [Chuyên gia cấp cao SQL]: Lời giải câu lệnh SQL\n\n**Yêu cầu:** "${prompt}"\n\n\`\`\`sql\n${sql}\n\`\`\`\n\n#### 🔍 Giải thích logic:\n- Lọc các học sinh trong bảng \`HOC_SINH\` thỏa mãn đồng thời: ${explainParts.join(', ')}.\n- Nhấn **"Chạy ngay"** để xem ngay bảng kết quả thực tế!`,
+        sqlOnly: sql,
+      };
+    }
+  }
+
+  // 3. Try strict matching against predefined sample queries (require high keyword overlap, never loose 2-word overlap)
+  const stopWords = new Set(['tìm', 'các', 'của', 'có', 'và', 'trong', 'bảng', 'hãy', 'cho', 'liệt', 'kê', 'danh', 'sách', 'học', 'sinh', 'điểm', 'từ', 'trở', 'lên', 'những', 'theo', 'với']);
+  const promptKeywords = pLower.split(/[\s,.;:!?()]+/).filter(w => w.length > 1 && !stopWords.has(w));
+  let bestSample: { sample: DatabaseConfig['sampleQueries'][number]; score: number } | null = null;
   for (const sample of dbConfig.sampleQueries) {
     const titleLower = sample.title.toLowerCase();
-    const words = pLower.split(/\s+/).filter(w => w.length > 2);
-    const matchCount = words.filter(w => titleLower.includes(w)).length;
-    if (matchCount >= 2 || titleLower.includes(pLower) || pLower.includes(titleLower.slice(0, 15))) {
-      const formatted = formatSql(sample.sql);
-      const text = `### 🎓 [Chuyên gia cấp cao SQL]: Lời giải câu lệnh SQL
+    if (titleLower === pLower) {
+      bestSample = { sample, score: 1 };
+      break;
+    }
+    if (promptKeywords.length >= 3) {
+      const matched = promptKeywords.filter(w => titleLower.includes(w)).length;
+      const ratio = matched / promptKeywords.length;
+      if (ratio >= 0.75 && (!bestSample || ratio > bestSample.score)) {
+        bestSample = { sample, score: ratio };
+      }
+    }
+  }
+  if (bestSample) {
+    const formatted = formatSql(bestSample.sample.sql);
+    const text = `### 🎓 [Chuyên gia cấp cao SQL]: Lời giải câu lệnh SQL
 
 **Yêu cầu:** "${prompt}"
 
@@ -1418,14 +1571,13 @@ ${formatted}
 \`\`\`
 
 #### 🔍 Giải thích logic thực thi:
-- **Mục đích:** ${sample.explanation}
-- **Độ khó:** Mức độ **${sample.difficulty}** theo chuẩn chương trình Tin học 12.
+- **Mục đích:** ${bestSample.sample.explanation}
+- **Độ khó:** Mức độ **${bestSample.sample.difficulty}** theo chuẩn chương trình Tin học 12.
 - **Cách áp dụng:** Bạn có thể nhấn nút **"Chèn vào Editor"** hoặc **"Chạy ngay"** để kiểm tra bảng kết quả lập tức!`;
-      return { text, sqlOnly: formatted };
-    }
+    return { text, sqlOnly: formatted };
   }
 
-  // 3. Extract available tables and columns from DDL
+  // 4. Extract available tables and columns from DDL
   const tableMatches = Array.from(dbConfig.ddl.matchAll(/CREATE\s+TABLE\s+([A-Za-z0-9_]+)\s*\(([\s\S]*?)\);/gi));
   const tables = tableMatches.map(m => ({
     name: m[1],
@@ -1437,19 +1589,13 @@ ${formatted}
 
   const mainTable = tables[0]?.name || 'DATA';
 
-  // 4. Heuristic generation based on high school query patterns
+  // 5. Heuristic generation based on high school query patterns
   let generatedSql = '';
   let rationale = '';
 
   if (pLower.includes('đếm') || pLower.includes('bao nhiêu') || pLower.includes('thống kê số')) {
     generatedSql = `SELECT COUNT(*) AS Tong_So\nFROM ${mainTable};`;
     rationale = `Sử dụng hàm gộp COUNT(*) từ bảng ${mainTable} để đếm tổng số lượng bản ghi thỏa mãn.`;
-  } else if (pLower.includes('nữ') && dbConfig.id === 'HOC_SINH') {
-    generatedSql = `SELECT *\nFROM HOC_SINH\nWHERE GT = 'Nữ';`;
-    rationale = `Lọc danh sách học sinh mang giới tính 'Nữ' từ bảng HOC_SINH.`;
-  } else if (pLower.includes('nam') && dbConfig.id === 'HOC_SINH') {
-    generatedSql = `SELECT *\nFROM HOC_SINH\nWHERE GT = 'Nam';`;
-    rationale = `Lọc danh sách học sinh mang giới tính 'Nam' từ bảng HOC_SINH.`;
   } else if ((pLower.includes('chưa trả') || pLower.includes('đang mượn')) && dbConfig.id === 'QL_TV') {
     generatedSql = `SELECT s.TenSach, dg.TenDG, mt.NgayMuon, mt.NgayTra, mt.TrangThai\nFROM MUON_TRA mt\nJOIN SACH s ON mt.MaSach = s.MaSach\nJOIN DOCGIA dg ON mt.MaDG = dg.MaDG\nWHERE mt.NgayTra IS NULL;`;
     rationale = `Kết hợp bảng MUON_TRA, SACH và DOCGIA, lọc điều kiện chuẩn NgayTra IS NULL (tránh Bẫy #5).`;

@@ -192,7 +192,11 @@ HÃY BÁM SÁT 100% YÊU CẦU TRÊN! Nếu học sinh nêu đích danh một t�
     const sqlOnly = extractSqlCode(rawText, userPrompt);
     return { text: rawText, sqlOnly };
   } catch (_error: any) {
-    return generateOfflineSql(userPrompt, dbConfig);
+    const fallback = generateOfflineSql(userPrompt, dbConfig);
+    return {
+      ...fallback,
+      text: `${fallback.text}\n\n> ⚠️ **Lưu ý chế độ dự phòng:** Hiện chưa kết nối được Gemini AI máy chủ (nếu đang chạy trên Vercel, hãy kiểm tra đã thêm biến môi trường \`GEMINI_API_KEY\` trong Vercel Settings → Environment Variables và Redeploy).`,
+    };
   }
 }
 
